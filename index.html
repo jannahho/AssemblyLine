@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assembly Line</title>
+    <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+<div id="app" class="av-root"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.180.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+const PRODUCTS = {
+  bookshelf: {
+    id: "bookshelf",
+    title: "Birch 3-Shelf Bookcase",
+    kicker: "Storage",
+    camera: { radius: 2.7, overviewY: 0.85 },
+    parts: {
+      bottom: { size: [0.78, 0.03, 0.33], assembled: [0, 0.015, 0], exploded: [0, -0.42, 0], color: "#D4C9B4", placedAt: 0 },
+      left:   { size: [0.03, 1.6, 0.33],  assembled: [-0.375, 0.8, 0], exploded: [-1.05, 0.8, 0], color: "#BEB19A", placedAt: 1 },
+      right:  { size: [0.03, 1.6, 0.33],  assembled: [0.375, 0.8, 0],  exploded: [1.05, 0.8, 0],  color: "#BEB19A", placedAt: 2 },
+      shelf:  { size: [0.72, 0.03, 0.30], assembled: [0, 0.8, 0],      exploded: [0, 0.8, 0.95],  color: "#E3D8C2", placedAt: 3 },
+      back:   { size: [0.78, 1.6, 0.02], assembled: [0, 0.8, -0.165], exploded: [0, 0.8, -0.95],  color: "#A89A81", placedAt: 4 },
+      top:    { size: [0.78, 0.03, 0.33], assembled: [0, 1.585, 0],   exploded: [0, 2.35, 0],     color: "#D4C9B4", placedAt: 5 },
+    },
+    steps: [
+      { key: "bottom", num: 1, title: "Insert connector dowels", tool: "hand", action: "insert",
+        instruction: "Push the wooden dowels into the pre-drilled holes along the edges of the bottom panel. These will locate the side panels.",
+        focus: [-0.28, 0.03, 0.12] },
+      { key: "left", num: 2, title: "Attach the left side panel", tool: "screwdriver", action: "rotate",
+        instruction: "Line up the cam locks with the bottom panel and turn each one a quarter turn clockwise to draw the joint tight.",
+        focus: [-0.375, 0.05, 0.1] },
+      { key: "right", num: 3, title: "Attach the right side panel", tool: "screwdriver", action: "rotate",
+        instruction: "Repeat on the opposite side. Check the panel sits flush against the bottom panel before locking it down.",
+        focus: [0.375, 0.05, -0.1] },
+      { key: "shelf", num: 4, title: "Fit the shelf pegs, then the shelf", tool: "hand", action: "insert",
+        instruction: "Press a shelf peg into each side panel at the height you want, then lower the shelf on top until it rests flush.",
+        focus: [0.3, 0.8, 0.12] },
+      { key: "back", num: 5, title: "Nail on the back panel", tool: "hammer", action: "tap",
+        instruction: "Set the back panel into the rebate and tap in a panel pin every 10cm around the edge to square up the frame.",
+        focus: [0.28, 1.25, -0.165] },
+      { key: "top", num: 6, title: "Attach the top panel", tool: "screwdriver", action: "rotate",
+        instruction: "Fit the top panel's dowels into the side panels, then turn the cam locks to secure it, same as the base.",
+        focus: [0.375, 1.585, 0.1] },
+      { key: "top", num: 7, title: "Final tightening pass", tool: "allenkey", action: "rotate",
+        instruction: "Go around every cam lock and dowel joint with an allen key and give each one a last quarter turn to remove any play.",
+        focus: [-0.375, 1.585, -0.1] },
+    ],
+  },
+
+  table: {
+    id: "table",
+    title: "Oak Dining Table",
+    kicker: "Dining",
+    camera: { radius: 1.9, overviewY: 0.5 },
+    parts: {
+      top:   { size: [1.2, 0.04, 0.7], assembled: [0, 0.72, 0], exploded: [0, 1.35, 0], color: "#BFC7D0", placedAt: 0 },
+      legFL: { size: [0.05, 0.68, 0.05], assembled: [-0.52, 0.34, 0.28], exploded: [-0.85, 0.34, 0.5], color: "#6E7986", placedAt: 1 },
+      legFR: { size: [0.05, 0.68, 0.05], assembled: [0.52, 0.34, 0.28],  exploded: [0.85, 0.34, 0.5],  color: "#6E7986", placedAt: 2 },
+      legBL: { size: [0.05, 0.68, 0.05], assembled: [-0.52, 0.34, -0.28], exploded: [-0.85, 0.34, -0.5], color: "#6E7986", placedAt: 3 },
+      legBR: { size: [0.05, 0.68, 0.05], assembled: [0.52, 0.34, -0.28],  exploded: [0.85, 0.34, -0.5],  color: "#6E7986", placedAt: 4 },
+    },
+    steps: [
+      { key: "top", num: 1, title: "Fit the leg-plate dowels", tool: "hand", action: "insert",
+        instruction: "Turn the tabletop upside down and push a dowel into each pre-drilled corner bracket. These key the legs into place.",
+        focus: [-0.35, 0.7, 0.18] },
+      { key: "legFL", num: 2, title: "Attach the front-left leg", tool: "allenkey", action: "rotate",
+        instruction: "Align the leg's bolt with the corner bracket and turn with an allen key until snug — don't fully tighten yet.",
+        focus: [-0.5, 0.68, 0.24] },
+      { key: "legFR", num: 3, title: "Attach the front-right leg", tool: "allenkey", action: "rotate",
+        instruction: "Repeat on the opposite front corner, keeping the leg square to the edge of the tabletop.",
+        focus: [0.5, 0.68, 0.24] },
+      { key: "legBL", num: 4, title: "Attach the back-left leg", tool: "allenkey", action: "rotate",
+        instruction: "Fit the third leg the same way at the back-left corner.",
+        focus: [-0.5, 0.68, -0.24] },
+      { key: "legBR", num: 5, title: "Attach the back-right leg", tool: "allenkey", action: "rotate",
+        instruction: "Fit the final leg, then carefully flip the table upright onto all four legs.",
+        focus: [0.5, 0.68, -0.24] },
+      { key: "legBR", num: 6, title: "Final tightening pass", tool: "allenkey", action: "rotate",
+        instruction: "With the table upright, go around all four legs and fully tighten each bolt so there's no wobble.",
+        focus: [0.5, 0.68, -0.24] },
+    ],
+  },
+
+  chair: {
+    id: "chair",
+    title: "Slat-Back Dining Chair",
+    kicker: "Seating",
+    camera: { radius: 1.7, overviewY: 0.55 },
+    parts: {
+      seat:   { size: [0.42, 0.04, 0.42], assembled: [0, 0.45, 0], exploded: [0, 1.05, 0], color: "#C6CCD4", placedAt: 0 },
+      legFL:  { size: [0.04, 0.45, 0.04], assembled: [-0.17, 0.225, 0.17], exploded: [-0.4, 0.225, 0.4], color: "#6E7986", placedAt: 1 },
+      legFR:  { size: [0.04, 0.45, 0.04], assembled: [0.17, 0.225, 0.17],  exploded: [0.4, 0.225, 0.4],  color: "#6E7986", placedAt: 2 },
+      legBL:  { size: [0.04, 0.85, 0.04], assembled: [-0.17, 0.425, -0.17], exploded: [-0.42, 0.425, -0.42], color: "#6E7986", placedAt: 3 },
+      legBR:  { size: [0.04, 0.85, 0.04], assembled: [0.17, 0.425, -0.17],  exploded: [0.42, 0.425, -0.42],  color: "#6E7986", placedAt: 4 },
+      backrest: { size: [0.34, 0.22, 0.03], assembled: [0, 0.72, -0.19], exploded: [0, 0.95, -0.85], color: "#B0B9C2", placedAt: 5 },
+    },
+    steps: [
+      { key: "seat", num: 1, title: "Fit the seat frame dowels", tool: "hand", action: "insert",
+        instruction: "Push a dowel into each pre-drilled hole on the underside of the seat frame to locate the legs.",
+        focus: [-0.12, 0.43, 0.12] },
+      { key: "legFL", num: 2, title: "Attach the front-left leg", tool: "allenkey", action: "rotate",
+        instruction: "Bolt the front-left leg to the seat frame and turn with an allen key until snug.",
+        focus: [-0.17, 0.44, 0.17] },
+      { key: "legFR", num: 3, title: "Attach the front-right leg", tool: "allenkey", action: "rotate",
+        instruction: "Repeat on the front-right corner, keeping the leg perpendicular to the seat.",
+        focus: [0.17, 0.44, 0.17] },
+      { key: "legBL", num: 4, title: "Attach the back-left leg", tool: "allenkey", action: "rotate",
+        instruction: "The back legs run taller — they'll support the backrest. Bolt this one to the seat frame first.",
+        focus: [-0.17, 0.44, -0.17] },
+      { key: "legBR", num: 5, title: "Attach the back-right leg", tool: "allenkey", action: "rotate",
+        instruction: "Bolt the matching back-right leg in place.",
+        focus: [0.17, 0.44, -0.17] },
+      { key: "backrest", num: 6, title: "Attach the backrest", tool: "screwdriver", action: "rotate",
+        instruction: "Fit the backrest slat between the two back legs and drive a screw through each side to secure it.",
+        focus: [0.15, 0.72, -0.19] },
+      { key: "backrest", num: 7, title: "Final tightening pass", tool: "allenkey", action: "rotate",
+        instruction: "Check every leg bolt and the backrest screws, giving each a final turn so the chair doesn't rock.",
+        focus: [-0.15, 0.72, -0.19] },
+    ],
+  },
+};
+
+
+
+const COLORS = {
+  ink: 0x211d17,
+  steel: 0x8a95a3,
+  steelDark: 0x525d6c,
+  accent: 0xffc300,
+};
+
+
+
+function buildPanel(size, color) {
+  const group = new THREE.Group();
+  const geo = new THREE.BoxGeometry(...size);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0 });
+  const mesh = new THREE.Mesh(geo, mat);
+  group.add(mesh);
+  const edges = new THREE.EdgesGeometry(geo);
+  const lineMat = new THREE.LineBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.35 });
+  group.add(new THREE.LineSegments(edges, lineMat));
+  const glowMat = new THREE.MeshBasicMaterial({ color: COLORS.accent, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false });
+  const glow = new THREE.Mesh(geo, glowMat);
+  glow.scale.set(1.12, 1.12, 1.12);
+  group.add(glow);
+  return { group, mat, lineMat, glowMat };
+}
+
+function buildScrewdriver() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: COLORS.steel, roughness: 0.35, metalness: 0.6 });
+  const grip = new THREE.MeshStandardMaterial({ color: COLORS.accent, roughness: 0.6 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 12), steel);
+  shaft.position.y = 0.08;
+  g.add(shaft);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.017, 0.09, 12), grip);
+  handle.position.y = 0.16 + 0.045;
+  g.add(handle);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 0.003), steel);
+  tip.position.y = 0.003;
+  g.add(tip);
+  return g;
+}
+
+function buildAllenKey() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: COLORS.steelDark, roughness: 0.4, metalness: 0.6 });
+  const vertical = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.09, 8), steel);
+  vertical.position.y = 0.045;
+  g.add(vertical);
+  const horizontal = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.055, 8), steel);
+  horizontal.rotation.z = Math.PI / 2;
+  horizontal.position.set(0.027, 0.09, 0);
+  g.add(horizontal);
+  return g;
+}
+
+function buildHammer() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6e7986, roughness: 0.8 });
+  const steel = new THREE.MeshStandardMaterial({ color: COLORS.steel, roughness: 0.35, metalness: 0.6 });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.17, 10), wood);
+  handle.position.y = 0.085 + 0.02;
+  g.add(handle);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), steel);
+  head.position.y = 0.17 + 0.02;
+  g.add(head);
+  return g;
+}
+
+function buildPeg() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: COLORS.steelDark, roughness: 0.4, metalness: 0.5 });
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 10), steel);
+  peg.rotation.x = Math.PI / 2;
+  peg.position.z = 0.025;
+  g.add(peg);
+  return g;
+}
+
+
+
+const PRODUCT_ORDER = ["bookshelf", "table", "chair"];
+
+const toolLabel = {
+  screwdriver: "Screwdriver",
+  allenkey: "Allen key",
+  hammer: "Hammer",
+  hand: "By hand"
+};
+
+const app = document.getElementById("app");
+let productId = null;
+
+function thumbIcon(id) {
+  const wrap = document.createElement("div");
+  const stroke = "#121821";
+  if (id === "bookshelf") {
+    wrap.innerHTML = `<svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+      <rect x="14" y="8" width="36" height="48" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="14" y1="32" x2="50" y2="32" stroke="${stroke}" stroke-width="2.2"/>
+    </svg>`;
+  } else if (id === "table") {
+    wrap.innerHTML = `<svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+      <rect x="8" y="16" width="48" height="7" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="14" y1="23" x2="14" y2="52" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="50" y1="23" x2="50" y2="52" stroke="${stroke}" stroke-width="2.2"/>
+    </svg>`;
+  } else {
+    wrap.innerHTML = `<svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+      <rect x="16" y="28" width="30" height="6" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="18" y1="34" x2="18" y2="54" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="44" y1="34" x2="44" y2="54" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="44" y1="10" x2="44" y2="28" stroke="${stroke}" stroke-width="2.2"/>
+      <line x1="24" y1="14" x2="40" y2="14" stroke="${stroke}" stroke-width="2.2"/>
+    </svg>`;
+  }
+  return wrap.firstElementChild;
+}
+
+function renderPicker() {
+  app.innerHTML = `
+    <div class="av-picker">
+      <div class="av-picker-head">
+        <div class="av-eyebrow">ASSEMBLY LINE</div>
+        <div class="av-picker-title">Pick a build</div>
+        <div class="av-picker-sub">Interactive, tool-by-tool assembly guides — no paper instructions required.</div>
+      </div>
+      <div class="av-picker-grid"></div>
+    </div>
+  `;
+
+  const grid = app.querySelector(".av-picker-grid");
+  PRODUCT_ORDER.forEach(id => {
+    const p = PRODUCTS[id];
+    const card = document.createElement("button");
+    card.className = "av-picker-card";
+    card.innerHTML = `
+      <div class="av-picker-thumb"></div>
+      <div class="av-picker-kicker">${p.kicker}</div>
+      <div class="av-picker-cardtitle">${p.title}</div>
+      <div class="av-picker-steps">${p.steps.length} steps</div>
+    `;
+    card.querySelector(".av-picker-thumb").appendChild(thumbIcon(id));
+    card.addEventListener("click", () => renderViewer(id));
+    grid.appendChild(card);
+  });
+}
+
+function renderViewer(id) {
+  productId = id;
+  const product = PRODUCTS[id];
+  let currentStep = 0;
+  let exploded = false;
+
+  app.innerHTML = `
+    <div class="av-body">
+      <div class="av-canvas-col">
+        <div class="av-topbar">
+          <div>
+            <div class="av-eyebrow">
+              <button class="av-back">ASSEMBLY LINE</button>
+              &nbsp;/&nbsp;${product.kicker}
+            </div>
+            <div class="av-title">${product.title}</div>
+          </div>
+          <div class="av-toggle">
+            <button class="assembled active">ASSEMBLED</button>
+            <button class="exploded">EXPLODED</button>
+          </div>
+        </div>
+        <div class="av-canvas-wrap">
+          <div class="av-mount"></div>
+          <div class="av-hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; ← → to step</div>
+          <div class="av-progress"></div>
+        </div>
+      </div>
+      <div class="av-sidebar">
+        <div class="av-holes">
+          ${Array.from({length:9}, () => "<span></span>").join("")}
+        </div>
+        <div class="av-card"></div>
+        <div class="av-navrow">
+          <button class="av-navbtn prev">← PREV</button>
+          <button class="av-navbtn primary next">NEXT →</button>
+        </div>
+        <div class="av-list"></div>
+      </div>
+    </div>
+  `;
+
+  const mount = app.querySelector(".av-mount");
+  const progress = app.querySelector(".av-progress");
+  const card = app.querySelector(".av-card");
+  const list = app.querySelector(".av-list");
+  const prevBtn = app.querySelector(".prev");
+  const nextBtn = app.querySelector(".next");
+  const assembledBtn = app.querySelector(".assembled");
+  const explodedBtn = app.querySelector(".exploded");
+  const backBtn = app.querySelector(".av-back");
+
+  backBtn.addEventListener("click", renderPicker);
+  assembledBtn.addEventListener("click", () => { exploded = false; updateUI(); });
+  explodedBtn.addEventListener("click", () => { exploded = true; updateUI(); });
+  prevBtn.addEventListener("click", () => goTo(currentStep - 1));
+  nextBtn.addEventListener("click", () => goTo(currentStep + 1));
+
+  const STEPS = product.steps;
+  const PARTS = product.parts;
+
+  function goTo(i) {
+    currentStep = Math.max(0, Math.min(STEPS.length - 1, i));
+    updateUI();
+  }
+
+  function updateUI() {
+    const step = STEPS[currentStep];
+    progress.innerHTML = `STEP <b>${String(step.num).padStart(2, "0")}</b> / ${String(STEPS.length).padStart(2, "0")}`;
+    card.innerHTML = `
+      <div class="av-fig">FIG. ${String(step.num).padStart(2, "0")}</div>
+      <div class="av-stepnum">${String(step.num).padStart(2, "0")}</div>
+      <div class="av-steptitle">${step.title}</div>
+      <div class="av-instruction">${step.instruction}</div>
+      <span class="av-tool-pill"><span class="av-tool-dot"></span>${toolLabel[step.tool]}</span>
+    `;
+
+    list.innerHTML = "";
+    STEPS.forEach((s, i) => {
+      const item = document.createElement("div");
+      item.className = "av-listitem" + (i === currentStep ? " active" : i < currentStep ? " done" : "");
+      item.innerHTML = `
+        <span class="av-marker ${i === currentStep ? "active" : i < currentStep ? "done" : ""}">
+          ${i < currentStep ? "✓" : s.num}
+        </span>
+        <span class="av-listlabel">${s.title}</span>
+      `;
+      item.addEventListener("click", () => goTo(i));
+      list.appendChild(item);
+    });
+
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === STEPS.length - 1;
+    assembledBtn.classList.toggle("active", !exploded);
+    explodedBtn.classList.toggle("active", exploded);
+  }
+
+  // Three.js scene
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 50);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+  mount.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x2a2620, 0.9));
+  const dir = new THREE.DirectionalLight(0xfff2df, 1.1);
+  dir.position.set(2.2, 3.4, 1.8);
+  scene.add(dir);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35);
+  fill.position.set(-2, 1.2, -1.5);
+  scene.add(fill);
+
+  const groundMat = new THREE.MeshBasicMaterial({ color: 0xe6dfd0, transparent: true, opacity: 0.9 });
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.002;
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(3, 30, 0x1b1b18, 0x1b1b18);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.06;
+  grid.position.y = -0.001;
+  scene.add(grid);
+
+  const parts = {};
+  Object.entries(PARTS).forEach(([key, cfg]) => {
+    const built = buildPanel(cfg.size, cfg.color);
+    built.group.position.set(...cfg.exploded);
+    scene.add(built.group);
+    parts[key] = {
+      group: built.group,
+      mat: built.mat,
+      lineMat: built.lineMat,
+      glowMat: built.glowMat,
+      assembled: new THREE.Vector3(...cfg.assembled),
+      exploded: new THREE.Vector3(...cfg.exploded),
+      placedAt: cfg.placedAt,
+      moving: 0
+    };
+  });
+
+  const toolGroup = new THREE.Group();
+  const tools = {
+    screwdriver: buildScrewdriver(),
+    allenkey: buildAllenKey(),
+    hammer: buildHammer(),
+    hand: buildPeg()
+  };
+  Object.values(tools).forEach(t => toolGroup.add(t));
+  scene.add(toolGroup);
+
+  const ringGeo = new THREE.RingGeometry(0.028, 0.038, 32);
+  const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.accent, side: THREE.DoubleSide, transparent: true });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  scene.add(ring);
+
+  const orbit = { az: 0.6, el: 0.5, radius: product.camera.radius };
+  const target = new THREE.Vector3(0, product.camera.overviewY, 0);
+  const targetGoal = new THREE.Vector3(0, product.camera.overviewY, 0);
+  let dragging = false, lastX = 0, lastY = 0;
+
+  const onDown = e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+  };
+  const onUp = () => dragging = false;
+  const onMove = e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    orbit.az -= dx * 0.006;
+    orbit.el = Math.max(0.12, Math.min(1.4, orbit.el - dy * 0.006));
+  };
+  const onWheel = e => {
+    e.preventDefault();
+    orbit.radius = Math.max(0.8, Math.min(4.5, orbit.radius + e.deltaY * 0.0015));
+  };
+
+  renderer.domElement.style.touchAction = "none";
+  renderer.domElement.addEventListener("pointerdown", onDown);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointermove", onMove);
+  renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
+
+  const resize = () => {
+    const w = mount.clientWidth, h = mount.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(mount);
+  resize();
+
+  const clock = new THREE.Clock();
+  let raf;
+
+  const animate = () => {
+    raf = requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const alpha = 1 - Math.exp(-dt * 7);
+    const t = clock.elapsedTime;
+
+    const curStep = currentStep;
+    const isExploded = exploded;
+
+    Object.values(parts).forEach(p => {
+      const goal = isExploded || p.placedAt > curStep ? p.exploded : p.assembled;
+      const dist = p.group.position.distanceTo(goal);
+      p.group.position.lerp(goal, alpha);
+      const movingTarget = dist > 0.004 ? 1 : 0;
+      p.moving += (movingTarget - p.moving) * Math.min(1, dt * 8);
+      p.mat.emissive.setHex(COLORS.accent);
+      p.mat.emissiveIntensity = p.moving * 0.55;
+      p.glowMat.opacity = p.moving * 0.45;
+      const pulse = 1 + Math.sin(t * 10) * 0.02 * p.moving;
+      if (p.group.children[2]) p.group.children[2].scale.set(1.12 * pulse, 1.12 * pulse, 1.12 * pulse);
+    });
+
+    const stepCfg = STEPS[curStep];
+    const partPos = parts[stepCfg.key].group.position;
+    if (isExploded) targetGoal.set(0, product.camera.overviewY, 0);
+    else targetGoal.set(partPos.x * 0.3, product.camera.overviewY, partPos.z * 0.3);
+    target.lerp(targetGoal, alpha);
+
+    const camGoalRadius = isExploded ? product.camera.radius + 0.8 : orbit.radius;
+    const camX = target.x + camGoalRadius * Math.sin(orbit.az) * Math.cos(orbit.el);
+    const camY = target.y + camGoalRadius * Math.sin(orbit.el) + 0.25;
+    const camZ = target.z + camGoalRadius * Math.cos(orbit.az) * Math.cos(orbit.el);
+    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), alpha);
+    camera.lookAt(target);
+
+    const worldFocus = new THREE.Vector3(...stepCfg.focus);
+    const showTool = !isExploded;
+    toolGroup.visible = showTool;
+    ring.visible = showTool;
+
+    if (showTool) {
+      toolGroup.position.lerp(worldFocus, alpha);
+      ring.position.lerp(new THREE.Vector3(worldFocus.x, worldFocus.y + 0.001, worldFocus.z), alpha);
+      const pulse = 1 + Math.sin(t * 3) * 0.12;
+      ring.scale.set(pulse, pulse, 1);
+      ringMat.opacity = 0.55 + Math.sin(t * 3) * 0.2;
+
+      Object.entries(tools).forEach(([name, obj]) => {
+        const active = name === stepCfg.tool;
+        obj.visible = active;
+        if (!active) return;
+        if (stepCfg.action === "rotate") {
+          obj.rotation.y = t * (name === "allenkey" ? 4.5 : 5.5);
+          obj.position.set(0, 0, 0);
+        } else if (stepCfg.action === "tap") {
+          obj.rotation.y = 0;
+          obj.position.set(0, Math.max(0, Math.sin(t * 5.2)) * 0.045, 0);
+        } else if (stepCfg.action === "insert") {
+          obj.rotation.y = 0;
+          obj.position.set(0, 0, Math.sin(t * 2.4) * 0.018);
+        }
+      });
+    }
+
+    renderer.render(scene, camera);
+  };
+
+  updateUI();
+  animate();
+}
+
+document.addEventListener("keydown", e => {
+  if (!productId) return;
+  const buttons = app.querySelectorAll(".av-listitem");
+  if (e.key === "ArrowRight") {
+    const next = app.querySelector(".av-navbtn.next");
+    if (next && !next.disabled) next.click();
+  }
+  if (e.key === "ArrowLeft") {
+    const prev = app.querySelector(".av-navbtn.prev");
+    if (prev && !prev.disabled) prev.click();
+  }
+});
+
+renderPicker();
+</script>
+</body>
+</html>
